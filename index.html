@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Idea Management App</title>
+</head>
+<body>
+  <h1>Idea Management App</h1>
+
+  <form id="idea-form">
+    <label for="idea-title">Idea title</label>
+    <input id="idea-title" required>
+    <button type="submit">Add idea</button>
+  </form>
+
+ <label for="status-filter">Filter by status</label>
+ <select id="status-filter">
+   <option value="All">All</option>
+   <option value="Submitted">Submitted</option>
+   <option value="Approved">Approved</option>
+   <option value="Rejected">Rejected</option>
+ </select>
+  <ul id="idea-list"></ul>
+
+<script>
+  const form = document.querySelector('#idea-form');
+  const titleInput = document.querySelector('#idea-title');
+  const ideaList = document.querySelector('#idea-list');
+  const statusFilter = document.querySelector('#status-filter');
+  statusFilter.addEventListener('change', renderIdeas);
+
+  const storageKey = 'idea-app-ideas';
+  const savedIdeas = localStorage.getItem(storageKey);
+  const ideas = savedIdeas ? JSON.parse(savedIdeas) : [];
+  
+  // 이미 저장된 ID보다 큰 번호부터 이어서 사용해.
+  let nextId = Math.max(0, ...ideas.map((idea) => idea.id)) + 1;
+  
+  function saveIdeas() {
+    localStorage.setItem(storageKey, JSON.stringify(ideas));
+  }
+
+function renderIdeas() {
+  ideaList.replaceChildren();
+  const selectedStatus = statusFilter.value;
+
+  for (const idea of ideas) {
+    if (selectedStatus !== 'All' && idea.status !== selectedStatus) {
+      continue;
+    }
+
+    const item = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = `${idea.title} — ${idea.status}`;
+
+    const approveButton = document.createElement('button');
+    approveButton.textContent = 'Approve';
+    approveButton.addEventListener('click', () => {
+      idea.status = 'Approved';
+      saveIdeas();
+      renderIdeas();
+    });
+
+    const rejectButton = document.createElement('button');
+    rejectButton.textContent = 'Reject';
+    rejectButton.addEventListener('click', () => {
+      idea.status = 'Rejected';
+      saveIdeas();
+      renderIdeas();
+    });
+
+    item.append(label, ' ', approveButton, ' ', rejectButton);
+    ideaList.append(item);
+  }
+}
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const title = titleInput.value.trim();
+    if (!title) return;
+
+    ideas.push({
+      id: nextId,
+      title: title,
+      status: 'Submitted'
+    });
+    nextId += 1;
+    saveIdeas();
+
+    renderIdeas();
+    form.reset();
+    titleInput.focus();
+  });
+
+  renderIdeas();
+</script>
+</body>
+</html>
